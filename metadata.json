@@ -1,0 +1,6 @@
+{
+  "name": "Squeez Golf Event Concierge & Event Desk",
+  "description": "Two-sided AI golf event planning, venue discovery, forward yield forecasting, negotiation, contracting, and event operations platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

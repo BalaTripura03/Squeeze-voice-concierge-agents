@@ -1,0 +1,2486 @@
+# MASTER BUILD PROMPT
+# Golf Event Concierge & Event Desk — Complete Local POC
+
+## ROLE AND OBJECTIVE
+
+Act as a senior software architect, full-stack developer, AI engineer, database designer, and product designer.
+
+Build a complete, functional Proof of Concept (POC) for a platform called **Golf Event Concierge & Event Desk**.
+
+This project must implement the full functional scope described below. Do not reduce it to a chatbot, a basic booking form, or a static dashboard.
+
+The product is a two-sided AI-powered event planning, venue discovery, quotation, negotiation, booking, payment-management, and event operations platform.
+
+The two agents are:
+
+1. Golf Event Concierge — represents the event organizer.
+2. Event Desk — represents the golf venue or operator.
+
+They work together through one shared event lifecycle, structured data objects, APIs, and deterministic business rules.
+
+The goal is to demonstrate the complete product locally on a normal Windows PC.
+
+**Important implementation principle:**
+Every capability in this specification must be represented in the application. Where a real external service is required, implement a realistic local simulator or adapter with the same input/output contract. Clearly identify simulated features. Never pretend that a simulated booking, payment, signature, availability check, or external integration is real.
+
+Do not silently omit requirements. Create a requirement traceability document mapping every requirement in this prompt to its implementation, screen/API, and test.
+
+---
+
+# 1. TECHNOLOGY STACK — FAST LOCAL DEVELOPMENT
+
+Use a lightweight architecture suitable for a Windows laptop without a dedicated GPU.
+
+## Frontend
+- React.js
+- TypeScript
+- Vite
+- Tailwind CSS
+- Lucide React
+- Reusable responsive components
+- React Router
+- TanStack Query or an equivalent lightweight data-fetching approach
+
+## Backend
+- Python 3.12
+- FastAPI
+- Pydantic
+- SQLAlchemy
+- Uvicorn
+
+## Database
+- SQLite for all transactional and application data.
+- ChromaDB for local document-based semantic search and RAG only.
+- Do not use FAISS and ChromaDB together.
+- Do not run PostgreSQL, MongoDB, Redis, Kafka, or another database server for this POC.
+
+## AI
+- Google Gemini Flash through the official Google Gen AI SDK.
+- Use structured output for information extraction and tool selection.
+- Use Python services for pricing, financial calculations, inventory, policies, permissions, and booking decisions.
+- Do not run a local LLM.
+- Do not require a GPU.
+
+## Integrations
+Create adapter interfaces for:
+- Venue Intelligence.
+- Maps and road distance.
+- Tee-sheet and inventory.
+- Charity verification.
+- Payment processor.
+- Electronic signature.
+- Email.
+- SMS.
+- Loyalty points.
+- Hotel and CRM systems.
+
+For the local POC, use deterministic simulators for external integrations. Make it possible to replace each simulator with a real provider later.
+
+## Local runtime
+
+Frontend: http://localhost:5173
+
+Backend: http://localhost:8000
+
+API documentation: http://localhost:8000/docs
+
+SQLite: ./data/app.db
+
+ChromaDB: ./data/chroma/
+
+Documents: ./data/documents/
+
+Store secrets in backend/.env. Never expose Gemini API keys to the browser.
+
+Use only the services needed by the current feature. The application must remain usable when Gemini or ChromaDB is unavailable, with clear fallback messages.
+
+---
+
+# 2. PRODUCT PRINCIPLES
+
+Implement these principles throughout the application:
+
+1. One event has one structured brief, one current status, and one next step.
+2. The Concierge owns the organizer journey from the first conversation through settlement and follow-up.
+3. The Event Desk owns the venue-side opportunity and delivery workflow.
+4. Both agents communicate through typed business objects and backend APIs, not unstructured text that changes transaction state.
+5. AI handles natural-language understanding, conversation, explanation, and recommendations.
+6. Deterministic backend services calculate all prices, totals, taxes, deposits, refunds, availability, deadlines, and permissions.
+7. Every important claim must have a source or calculation.
+8. Each party's private information remains private.
+9. Every commitment requires valid authority.
+10. Every open request has an owner, due time, and next step.
+11. Every transaction and important change is auditable.
+12. Venue-specific behavior belongs in configuration packs, not hard-coded core logic.
+
+---
+
+# 3. USERS, ROLES AND ACCESS
+
+Create role-based experiences for:
+
+- Organizer.
+- Organizer approver.
+- Venue sales manager.
+- Venue General Manager / Course GM.
+- Venue event coordinator.
+- Venue finance user.
+- Squeez operations.
+- Squeez finance and risk reviewer.
+- Parent business / multi-property operator.
+- Administrator.
+
+Each user must see only the data permitted by their role.
+
+Create separate interfaces for:
+
+A. Organizer / Concierge.
+B. Venue / Event Desk.
+C. Approver.
+D. Event operations page.
+E. Squeez operations dashboard.
+
+Use demo accounts for local testing.
+
+Implement basic authentication, role-based access, and tenant separation.
+
+---
+
+# 4. COMPLETE ORGANIZER EXPERIENCE — GOLF EVENT CONCIERGE
+
+The Concierge represents the organizer.
+
+It must act as an intelligent event planner, buyer's assistant, venue researcher, financial calculator, negotiation assistant, and event manager.
+
+## 4.1 Conversational intake
+
+Create a natural-language chat that collects event requirements.
+
+It must:
+- Ask a few questions at a time.
+- Ask no more than three questions per turn by default.
+- Accept answers in any order.
+- Understand incomplete or uncertain answers.
+- Remember previously supplied details.
+- Never ask again for information already known unless confirmation is needed.
+- Ask only for missing information.
+- Extract structured values from the organizer's exact words.
+- Record supporting text for extracted fields.
+- Show the collected brief.
+- Allow editing and confirmation.
+- Identify missing required fields.
+- Save and resume conversations.
+
+The goal is to collect all information a venue needs within approximately 12 primary questions when possible.
+
+## 4.2 Complete event brief
+
+Capture these fields where applicable:
+
+- Event type and purpose.
+- Event name.
+- Beneficiary and charity details.
+- Legal charity name and EIN.
+- Exact date, date range, or preferred weekdays.
+- Preferred daypart.
+- Alternative dates.
+- Search center and distance radius.
+- Number of golfers, minimum and maximum.
+- Meal-only guests.
+- Reception guests.
+- Hotel guests by night.
+- Spectators.
+- Golf format.
+- Shotgun or consecutive tee-time preference.
+- Bay booking preference.
+- Skill mix.
+- Golf carts.
+- Meals and beverages by meal.
+- Dietary counts.
+- Registration space.
+- Awards space.
+- Seating and function spaces.
+- A/V requirements.
+- Scoring and leaderboard.
+- Contests.
+- Sponsor signage count.
+- Accessibility needs.
+- Weather tolerance.
+- Lodging and room requirements.
+- Transportation needs.
+- Decision deadline.
+- Budget target.
+- Private maximum budget / ceiling.
+- Payment method.
+- Organizer approver.
+- Must-haves.
+- Nice-to-haves.
+- Deal-breakers.
+- Organizer contact and verification status.
+- Organizer age verification where required.
+
+Capture the source and status of every field:
+
+- Organizer said.
+- Profile.
+- Earlier event.
+- Suggested.
+- Confirmed.
+- Unconfirmed.
+
+A suggested value must never become a confirmed value without organizer confirmation.
+
+## 4.3 Event-type-specific intake
+
+Support:
+- Charity golf tournaments.
+- Corporate outings.
+- Corporate client days.
+- Team-building events.
+- Social events.
+- Holiday parties.
+- Birthday parties.
+- Youth parties.
+- Golf entertainment events.
+- Leagues and event series.
+
+Use venue packs to define which fields are mandatory for each event type.
+
+For charity tournaments, collect beneficiary, legal name, EIN, fundraising goal, player count, sponsor requirements, and event objectives.
+
+For youth events:
+- Require an adult organizer aged 18 or over.
+- Ask for the guest age range only.
+- Never request or store children's names, phone numbers, email addresses, or personal identities.
+- Do not store child data if it is volunteered.
+- Explain that the adult must make the booking.
+
+## 4.4 Organizer financial calculator
+
+Create a live financial worksheet.
+
+Calculate:
+- Direct cost per golfer.
+- Organizer contribution per golfer.
+- Recommended player price.
+- Foursome price.
+- Break-even attendance.
+- Revenue at different attendance levels.
+- Total expenses.
+- Net amount raised.
+- Contingency.
+- Fixed and variable costs.
+- Minimum fundraising target.
+- Sponsor revenue.
+- Meal-only guest revenue.
+- Sensitivity to changes in attendance.
+
+Example:
+Direct cost = $110.
+Contribution = $40.
+Player price = $150.
+Foursome price = $600.
+
+Show calculations transparently.
+
+Every input must be labeled:
+- Confirmed.
+- Sourced estimate.
+- Organizer estimate.
+- Concierge default.
+
+Never present an estimate as confirmed.
+
+## 4.5 Fundraising and event planning assistance
+
+For charity events, support the organizer through the planning journey:
+
+1. Set fundraising goal.
+2. Build budget.
+3. Estimate golfers and guests.
+4. Select venue and date.
+5. Select event format.
+6. Set player and foursome prices.
+7. Create sponsorship package drafts.
+8. Suggest fundraising activities.
+9. Draft registration copy for the organizer's external registration tool.
+10. Recruit golfers, sponsors, and volunteers through reminder drafts.
+11. Finalize food, prizes, contests, and signage.
+12. Prepare the day plan and weather plan.
+13. Create a check-in card.
+14. Calculate final net raised.
+15. Prepare thank-you drafts and next-year rebooking offer.
+
+Do not operate the organizer's registration system or collect golfer registration or donation money.
+
+The organizer must use separate tools for registrations, tickets, donations, sponsorship payments, auctions, and raffles.
+
+The Concierge may draft content and calculate figures only.
+
+## 4.6 Trade-off discovery and Weight Profiles
+
+The Concierge must not merely collect form fields.
+
+It must understand what matters most to the organizer.
+
+Ask meaningful trade-off questions such as:
+- Is a cheaper weekday acceptable instead of a Saturday?
+- Is a smaller venue acceptable if it provides better food?
+- Is an all-inclusive package more important than a lower base price?
+- Is an awards room essential?
+- Is a shorter drive worth a higher price?
+
+Create an organizer Weight Profile.
+
+Each criterion must contain:
+- Criterion name.
+- Weight.
+- Hard or soft classification.
+- Target.
+- Threshold.
+- Direction of preference.
+- Visibility.
+- Reason/source.
+
+Normalize active weights to 100.
+
+Allow profiles at:
+- Organizer level.
+- Organization level.
+- Event level.
+- Event-type level.
+- Date-class level.
+- Daypart level.
+
+Support inheritance, editing, versioning, confirmation, and audit history.
+
+The organizer must confirm or edit a suggested profile before recommendations become final.
+
+Explain how each weight affects venue ranking and recommendations.
+
+Keep private organizer criteria and ceiling private.
+
+---
+
+# 5. MARKET SCAN AND VENUE DISCOVERY
+
+The Concierge must search across multiple venues, not one business at a time.
+
+## 5.1 Market scan
+
+Default configuration:
+- Up to seven venues.
+- Within 25 road miles of the organizer's search center.
+- Organizer can change radius.
+- Show venue-type diversity.
+- Name missing venue types rather than inventing venues.
+- Count resort courses once unless they sell independently.
+
+Each venue must have:
+- Name.
+- Venue type.
+- Distance.
+- Network status.
+- Capacity.
+- Facilities.
+- Availability evidence.
+- Published pricing evidence.
+- Match label.
+- Explanation.
+- Conditions.
+- Estimated all-in per-player cost and its evidence status.
+
+Network status:
+- Event Desk connected.
+- Profile only.
+- Not on network.
+
+If no maps service is configured, use straight-line distance multiplied by 1.3 and label it estimated.
+
+## 5.2 Hard and soft filters
+
+Hard constraints must exclude a venue if it fails:
+- Capacity.
+- Event type.
+- Required date or allowed date window.
+- Access restrictions.
+- Essential facilities.
+- Required format.
+- Other organizer deal-breakers.
+
+Soft criteria affect ranking but do not automatically exclude a venue.
+
+Show:
+- Fits.
+- Fits with conditions.
+- Fits with unknowns.
+- Excluded.
+
+Every result must explain why.
+
+## 5.3 Recommendation lanes
+
+Where supply permits, offer up to four recommendation lanes:
+
+1. Best overall fit.
+2. Best value.
+3. Least back-and-forth.
+4. Elevated version.
+
+Explain what the organizer gains and gives up in each lane.
+
+Show the Weight Profile contribution to each ranking.
+
+## 5.4 Venue comparison
+
+Compare proposals in one standardized format:
+- All-in total.
+- Per-player cost.
+- Minimum and maximum attendance pricing.
+- Golf.
+- Food and beverage.
+- Space.
+- Lodging.
+- Other services.
+- Taxes.
+- Service charges.
+- Inclusions.
+- Exclusions.
+- Unknown terms.
+- Deposit.
+- Cancellation.
+- Weather.
+- Deadlines.
+- Availability.
+- Confidence and evidence.
+
+Never assume that a missing item is included.
+
+---
+
+# 6. EVENT DESK — VENUE-SIDE AGENT
+
+The Event Desk represents the venue.
+
+It must operate as an AI sales and event-management assistant.
+
+## 6.1 Venue-side chat
+
+Provide a chat interface that can be embedded in the venue's own website or used inside the venue dashboard.
+
+It must:
+- Identify itself as the venue's AI assistant.
+- Answer venue questions.
+- Understand event requirements.
+- Replace a basic venue inquiry form.
+- Qualify inquiries.
+- Recognize self-service packages.
+- Route larger or custom events through assisted sales.
+- Answer within configured rules without waiting for a human where permitted.
+- Escalate only when needed.
+
+Support:
+- Rich-content inquiry.
+- Self-service package.
+- Assisted sale.
+
+## 6.2 Venue configuration
+
+Allow venue users to configure:
+- Venue profile.
+- Venue type.
+- Locations and properties.
+- Courses.
+- Tee-time inventory.
+- Bays.
+- Capacity.
+- Formats.
+- Packages.
+- Price catalog.
+- Price calendars.
+- Add-ons.
+- Food and beverage.
+- Function spaces.
+- Lodging.
+- Taxes.
+- Service charges.
+- Deposit terms.
+- Cancellation ladder.
+- Weather policy.
+- Headcount policy.
+- Insurance.
+- Outside-vendor policy.
+- Blackout dates.
+- Excluded dayparts.
+- Private-club access rules.
+- Approval requirements.
+- Response deadlines.
+- Negotiation settings.
+- Authority grants.
+
+Support inheritance of rules from a parent business across properties.
+
+## 6.3 Venue inventory and capacity
+
+Model:
+- Courses.
+- Partial-course blocks.
+- Tee-time blocks.
+- Shotgun inventory.
+- Bays.
+- Rooms.
+- Function spaces.
+- Layout-specific capacities.
+- Meals.
+- A/V.
+- Transportation.
+- Activities.
+
+Each resource must have:
+- Capacity.
+- Schedule.
+- Price.
+- Terms.
+- Availability.
+- Dependencies.
+- Source/evidence.
+
+Count attendees separately:
+- Golfers.
+- Meal-only guests.
+- Reception guests.
+- Hotel guests.
+- Spectators.
+
+Check each group against the capacity of the resource it uses.
+
+Never treat a package published on a website as proof of live availability.
+
+## 6.4 Proposal generation
+
+The Event Desk must create structured proposals containing:
+- Venue and event.
+- Proposed date and time.
+- Format.
+- Headcount range.
+- Resource itinerary.
+- Package.
+- Line items.
+- Quantities.
+- Unit prices.
+- Taxable status.
+- Service-charge status.
+- Service charge.
+- Tax estimate.
+- All-in total.
+- Per-player price.
+- Inclusions.
+- Exclusions.
+- Not-stated terms.
+- Deposit schedule.
+- Cancellation policy.
+- Headcount rules.
+- Final-count deadline.
+- Weather policy.
+- Insurance and outside-food rules.
+- Effective pricing dates.
+- Proposal expiry.
+- Hold details.
+- Alternatives.
+- Evidence sources.
+- Rules applied.
+
+## 6.5 Add-on recommendations
+
+Suggest add-ons only when:
+- They support the organizer's stated objective.
+- The venue has capacity.
+- The package permits them.
+- The total stays inside the organizer's target.
+- The operator has authorized the add-on.
+
+Default maximum: one add-on suggestion per proposal.
+
+Never push a proposal above the target through an add-on.
+
+---
+
+# 7. VENUE COMMERCIAL INTELLIGENCE AND DEMAND FORECASTING
+
+This is a core differentiating capability. Implement it, not just a placeholder chart.
+
+## 7.1 Venue Weight Profile
+
+Create an operator-side Weight Profile covering:
+- Expected displaced golf revenue.
+- Expected ancillary contribution.
+- Incremental labor.
+- Operating burden.
+- Strategic account value.
+- Date desirability.
+- Certainty.
+- Utilization.
+- Other configured commercial criteria.
+
+Support hard/soft status, weights, targets, thresholds, privacy, inheritance, confirmation, and version history.
+
+Normalize active weights to 100.
+
+Keep the operator's profile private.
+
+## 7.2 Tee-sheet horizon
+
+Distinguish:
+- Live published inventory.
+- Quoted inventory.
+- Forecast inventory.
+- Held inventory.
+- Confirmed inventory.
+- Booked inventory.
+
+When tee-sheet inventory has not yet been published, availability must be forecast, not treated as confirmed or promised.
+
+## 7.3 Demand Forecast
+
+Create transparent low/base/high forecasts.
+
+Use:
+- Comparable dates.
+- Weekday.
+- Season.
+- Lead time.
+- Daypart.
+- Expected rounds.
+- Booking curves.
+- Expected realized green fee, not rack rate.
+- Member/public mix.
+- Discounts.
+- Cart inclusion.
+- Ancillary revenue.
+- Variable costs.
+- Staffing.
+- Weather.
+- Cancellation/no-show behavior.
+- Capacity and pace constraints.
+- Forecast confidence.
+- Assumptions.
+- Exclusion reasons.
+- Generated time.
+- Expiry.
+
+Ancillary regular-day contribution can include:
+- Carts.
+- Range.
+- Food and beverage.
+- Beverage cart.
+- Retail/pro shop.
+- Rental clubs.
+- Instruction.
+- Practice.
+- Other normal-round contribution.
+
+Event contribution can include:
+- Golf packages.
+- Carts.
+- Food and beverage.
+- Minimum spend.
+- Space.
+- A/V.
+- Rentals.
+- Scoring.
+- Signage.
+- Lodging.
+- Other event ancillaries.
+
+Include incremental event costs:
+- Food cost.
+- Additional labor.
+- Overtime.
+- Setup and teardown.
+- Scoring.
+- Signage.
+- Cart staging.
+- Security.
+- Housekeeping.
+- A/V.
+- Commissions.
+- Payment cost.
+
+## 7.4 Deterministic commercial formulas
+
+Regular-day contribution =
+Expected regular-day golf revenue
++ expected regular-day ancillary revenue
+− regular-day variable costs.
+
+Event contribution =
+Event revenue
++ event ancillary revenue
+− event incremental costs.
+
+Opportunity-cost gap =
+Event contribution
+− displaced regular-day contribution.
+
+Margin of safety =
+Opportunity-cost gap
+÷ max(displaced regular-day contribution, 1).
+
+For a partial tee-time block, calculate displaced demand only for protected times and spillover.
+
+For a shotgun or course closure, include:
+- Full blocked window.
+- Setup and clearance buffer.
+- Lost walk-up/flex demand.
+- Member displacement.
+- Recovery time.
+- Other course utilization where relevant.
+
+Show the complete calculation and assumptions to authorized venue users.
+
+Do not reveal private venue forecasts to organizers. Show only the appropriate organizer-facing alternative and commercial explanation.
+
+## 7.5 Commercial recommendation engine
+
+The Event Desk should recommend one of:
+
+- Accept.
+- Accept with conditions.
+- Counter.
+- Offer an alternate date.
+- Offer an alternate daypart.
+- Change format.
+- Add a minimum commitment.
+- Add an ancillary commitment.
+- Escalate.
+- Decline.
+
+Use forecast confidence and margin-of-safety thresholds to control autonomy.
+
+If event contribution is below expected displaced contribution:
+- Suggest a quieter date.
+- Change the daypart.
+- Change format.
+- Increase the minimum.
+- Add appropriate ancillary commitment.
+- Decline if no authorized structure clears the threshold.
+
+For high confidence, quote within configured policy.
+
+For medium confidence, create a conditional proposal and require approval for hold/signature.
+
+For low confidence or abnormal dates, escalate.
+
+Every recommendation must state the assumptions and the criterion driving the decision.
+
+## 7.6 Forecast learning
+
+After an event, capture:
+- Actual rounds.
+- Realized rates.
+- Ancillary spend.
+- Labor.
+- Actual contribution.
+- Forecast variance.
+
+Use these records to backtest and recalibrate future forecasts by weekday, season, lead time, weather regime, and daypart.
+
+Show forecast bias and calibration metrics to venue users.
+
+For the POC, implement a deterministic forecasting model with seeded sample data. Keep the interface ready for future statistical or machine-learning models.
+
+---
+
+# 8. NEGOTIATION ENGINE
+
+Implement negotiation as a structured multi-round workflow.
+
+## 8.1 Organizer-side negotiation
+
+The Concierge negotiates based on:
+- Organizer's Weight Profile.
+- Must-haves.
+- Nice-to-haves.
+- Deal-breakers.
+- Approved budget.
+- Private ceiling.
+- Preferred dates.
+- Trade-offs.
+
+The organizer's private ceiling and private notes must never be sent to the venue.
+
+## 8.2 Venue-side concession ladder
+
+Implement configurable concession steps, default order:
+
+1. Offer a quieter day or daypart at its own price.
+2. Offer low-cost inclusions such as range balls, putting contest, scoring, leaderboard, signage placement, or a waived room fee when food minimum is met.
+3. Offer a food-and-beverage tier upgrade at a shared difference.
+4. Adjust deposit timing within permitted bounds.
+5. Adjust unit price without crossing the floor.
+
+The operator can reorder, remove, or price concession steps.
+
+Never concede:
+- Cancellation ladder.
+- Insurance.
+- Safety rules.
+- Capacity.
+- Excluded dates.
+
+The Event Desk must never go below a private floor or exceed the concession budget.
+
+Default concession budget: 8% of total, configurable by operator.
+
+The Concierge negotiates in the mirror order of organizer priorities.
+
+## 8.3 Negotiation limits
+
+Default maximum counter rounds: three.
+
+Show:
+- Round.
+- Requested change.
+- Party making the counter.
+- Rule applied.
+- Result.
+- Next step.
+- Approval requirement.
+
+Every offer and counter must be logged.
+
+If the parties' limits do not overlap, stop cleanly and explain why.
+
+## 8.4 Free-text terms
+
+A counter may contain typed commercial requests and a plain-language note.
+
+Free-text notes must never silently introduce new contractual terms.
+
+Any custom clause must be escalated to the named human approver.
+
+---
+
+# 9. AUTHORITY GRANTS AND APPROVALS
+
+Implement written authority grants for each party.
+
+An authority grant contains:
+- Grant ID.
+- Party role.
+- Person who granted authority.
+- Venue scope.
+- Event-type scope.
+- Excluded dates.
+- Excluded dayparts.
+- Per-event cap.
+- Open-total cap.
+- Concession budget.
+- Package floors.
+- Named approvers.
+- Response window.
+- Valid-from date.
+- Valid-to date.
+- Revocation time.
+- Signature/evidence.
+
+## Venue agent autonomous signing
+
+The Event Desk may sign for the venue only when every condition is true:
+
+1. A valid, signed, unrevoked authority grant covers the venue, event type, and date.
+2. Total is at or below the per-event cap.
+3. Open commitments remain below the open-total cap.
+4. Every price is at or above its floor.
+5. Concessions remain within budget.
+6. Date and daypart are not excluded.
+7. Terms were generated by the venue.
+8. Organizer is verified.
+9. Deposit payment page is ready.
+
+There is no default signing cap. Until configured, human approval is required.
+
+The organizer's agent must never autonomously sign for the organizer in v1.
+
+## Human approval card
+
+When autonomy is not permitted, show a one-tap approval card containing:
+- Request.
+- Proposal.
+- Negotiation history.
+- Rule that stopped autonomy.
+- Desk recommendation.
+- Approve.
+- Edit.
+- Decline.
+
+If the approver does not respond within the configured window:
+- Extend the hold once where permitted.
+- Notify both sides of the real status.
+- Never imply approval.
+
+Allow authority to be revoked immediately.
+
+---
+
+# 10. AVAILABILITY, HOLDS AND ALTERNATIVES
+
+Implement a proper inventory state machine.
+
+Availability states:
+- Unknown.
+- Published.
+- Quoted.
+- Held.
+- Confirmed.
+- Booked.
+- Expired.
+- Released.
+
+A hold must reserve inventory and have an expiry.
+
+For the local POC, implement a transactional SQLite inventory-hold simulator with conflict prevention.
+
+Default first-option hold expiry:
+- 120 or more days before event: 7 days.
+- 30–119 days: 72 hours.
+- 8–29 days: 48 hours.
+- 7 or fewer days: 24 hours.
+
+Allow one extension of the same duration when the approver has not responded, subject to policy.
+
+A second option waits behind the first. When the first releases, the second becomes the first with a fresh expiry clock.
+
+Support:
+- Hold a currently available date.
+- Place an offer on a preferred date.
+- Promote a second option.
+- Release a hold.
+- Expire a hold automatically.
+- Protect a hold during payment retries.
+- Prevent double booking.
+- Reconcile sample tee-sheet data daily.
+- Alert on conflicts.
+
+If a real tee-sheet provider has no block API, use a Desk calendar hold and disclose that limitation. Never create fake provider bookings.
+
+---
+
+# 11. PROPOSAL NORMALIZATION AND PRICING RULES
+
+All proposals must be normalized to a common structure.
+
+Implement:
+- Per-player prices.
+- Per-bay/per-hour prices.
+- Minimum spend.
+- Fixed charges.
+- Per-person charges.
+- Resource-based charges.
+- Lodging rates.
+- Add-ons.
+- Service charge.
+- Tax estimate.
+- Discounts and incentives.
+
+Rules:
+- All-in total = line items + service charge + estimated tax.
+- Round once at the final calculation stage.
+- Show all charges before acceptance.
+- Show service charge under the venue's own name.
+- Never call it a gratuity unless the venue does.
+- Calculate per-player price using expected golfer count.
+- Also show minimum and maximum attendance scenarios.
+- Calculate bays needed using the venue pack's capacity formula.
+- For minimum spend, show a shortfall line if the package total is below the minimum.
+- Normalize equivalent package inclusions through an item catalog.
+- Mark missing terms as not stated.
+
+Every price and term must have:
+- Confirmed.
+- Published.
+- Estimated.
+- Not stated.
+
+When public pages and venue configuration disagree:
+- Quote the venue's configured terms.
+- Show both values and both sources.
+- Flag the discrepancy to the operator.
+- Never silently choose one.
+
+Published terms older than the configured freshness period must be labeled stale.
+
+Prices and terms must have effective-from and optional effective-to dates.
+
+An already issued proposal must not change when a later price becomes effective.
+
+---
+
+# 12. EVENT ORDER, SIGNATURE AND AGREEMENT
+
+Every confirmed event must have one versioned Event Order.
+
+Include:
+- Parties.
+- Organizer details.
+- Venue details.
+- Accepted proposal snapshot.
+- Date and time.
+- Resources.
+- Itinerary.
+- Packages.
+- Line items.
+- All-in total.
+- Inclusions.
+- Exclusions.
+- Terms.
+- Deposit schedule.
+- Payment schedule.
+- Cancellation ladder.
+- Weather policy.
+- Final-count deadline.
+- Change-order rules.
+- Signatures.
+- Authority grant used.
+- Audit history.
+- Document hash.
+- PDF.
+
+Support click-to-sign for the organizer and authorized venue-side electronic signing.
+
+For the POC, signatures must be clearly marked as simulated demonstration signatures and must not claim legal validity.
+
+The organizer must review the exact Event Order version before approving.
+
+If price or terms change after organizer approval:
+- Void the previous approval.
+- Invalidate any open payment page.
+- Generate a new Event Order version.
+- Obtain new organizer approval.
+
+Never silently change a signed order.
+
+---
+
+# 13. PAYMENT, REFUNDS AND SETTLEMENT
+
+For the POC, implement a simulated payment processor. Do not use real payment credentials or collect card data.
+
+Create a hosted-payment-page simulation.
+
+Never store or log card numbers.
+
+## Merchant of record
+
+Model the default merchant-of-record arrangement as Squeez, with configurable exception per venue agreement.
+
+## Default payment schedule
+
+Implement configurable deposit and payment rules.
+
+Default:
+- 90 or more days before event: 25% at signing, another 25% at 60 days before, balance after locked final count.
+- 30–89 days: 50% at signing, balance after final count.
+- Under 30 days: 100% of estimate, adjusted after final count.
+
+Capture deposit at signing.
+
+Confirm the booking only after deposit capture, unless an explicitly configured exception applies.
+
+Scheduled payments and balance charges require consent at signing.
+
+Provide three days' notice before scheduled charges by default.
+
+Charge incidentals within two days after the event, itemized.
+
+## Payment states
+
+Support:
+- Pending.
+- Authorized.
+- Captured.
+- Failed.
+- Retrying.
+- Refunded.
+- Partially refunded.
+- Disputed.
+- Settled.
+
+## Payment failure rules
+
+At signing:
+- Ask organizer to retry immediately.
+- Protect the hold for 24 hours.
+- At 24 hours, send another reminder.
+- At 48 hours, lapse the order unless operator extends it.
+- Release the hold when permitted.
+
+For scheduled charge failures:
+- Retry after one day.
+- Retry after three days.
+- Notify organizer each time.
+- Escalate persistent failures to venue approver and Squeez operations.
+
+Protect holds during allowed payment retries.
+
+Implement idempotency for payments and webhook processing.
+
+## Cancellation and refund rules
+
+Default cancellation ladder:
+- Within 72 hours of signing, when event is at least 30 days away: full refund.
+- 90 or more days before event: venue keeps deposit.
+- 30–89 days before event: venue keeps 50% of estimated total.
+- Under 30 days: venue keeps 100% of estimated total.
+
+Venue cancellation:
+- Full refund of everything paid.
+- Offer alternatives.
+
+Weather follows the venue's weather policy, not the normal cancellation table.
+
+Compute refunds deterministically and return funds to the original method in the simulator.
+
+## Settlement
+
+Create:
+- Operator payout.
+- Squeez fee.
+- Refunds.
+- Fees.
+- Incidentals.
+- Final receipt.
+- Settlement statement.
+- Reconciliation against Event Orders and payments.
+
+Make Squeez's fee configurable because its real commercial value is an open decision.
+
+---
+
+# 14. HEADCOUNT, CHANGE ORDERS AND WEATHER
+
+## Headcount rules
+
+Default final-count deadline: seven days before event. Allow operator configuration from three to fourteen days.
+
+Before deadline:
+- Increase up to capacity.
+- Decrease free down to Event Order minimum.
+- Below minimum, charge minimum.
+
+After deadline:
+- Increase only within capacity and kitchen limit.
+- Default kitchen increase tolerance: 5%.
+- Decreases are charged at guaranteed count.
+
+On event day:
+- Add guests at package price where capacity allows.
+- No-shows are charged at guarantee.
+
+Lock the final count and charge the balance based on it.
+
+## Change orders
+
+Support:
+- Headcount.
+- Menu.
+- Start time.
+- Add-ons.
+- Date.
+- Resource.
+- Lodging.
+- Other package changes.
+
+Each change order must show:
+- Before.
+- After.
+- Price difference.
+- Rule applied.
+- Approval status.
+- Signatures.
+
+Price changes using deterministic rules.
+
+Changes outside permitted rules go to a human approver.
+
+## Weather policy
+
+Support separate policies by venue pack.
+
+Golf course default:
+- Course decides closure and lightning.
+- If play cannot start, organizer chooses reschedule within 12 months with payments carried over or refund of golf portion.
+- Prepared food remains chargeable.
+- If play stops after it starts, golf is not refunded.
+
+Golf entertainment default:
+- Covered bays can operate in rain.
+- Only venue closure triggers reschedule or refund.
+
+The Event Order must show the venue's actual policy.
+
+When venue declares a weather event, offer only the options permitted by the policy.
+
+---
+
+# 15. COUNTDOWN, MILESTONES AND EVENT OPERATIONS
+
+The Concierge owns the event countdown.
+
+Create milestone templates by event type.
+
+For charity tournaments, support:
+- At signing: registration copy and sponsor package drafts.
+- T−120 to T−90: registration open and sponsor outreach.
+- T−56: registration versus break-even review.
+- T−28: food selections and signage.
+- T−14: foursomes, contests and signage finalization.
+- Final-count deadline: lock count and charge balance.
+- T−3: final-week confirmation.
+- T−1: weather check and final event sheet.
+- T: event-day check-in card.
+- T+2 days: incidentals and thank-you drafts.
+- T+7 days: net-raised worksheet and feedback.
+- T+30 days: rebooking offer and possible hold.
+
+Other event types use their pack-specific shorter milestone list.
+
+If an event is signed late, skip milestones that have already passed; never compress them into an unrealistic rush.
+
+Support:
+- Automatic reminders.
+- Owner per milestone.
+- Due date.
+- Status.
+- Reminder history.
+- Organizer view.
+- Venue view.
+- Overdue alerts.
+
+## Final-week confirmation
+
+Create a final checklist covering:
+- Final counts.
+- Shotgun assignments.
+- Tee-time assignments.
+- Carts.
+- Food and beverages.
+- Dietary counts.
+- Registration table.
+- Scoring.
+- Contest holes.
+- Signage.
+- Sponsor signs.
+- Awards room.
+- Accessibility.
+- Weather and lightning procedure.
+- Staff contacts.
+- Event timeline.
+
+## Event sheet
+
+The Event Desk must produce a staff-ready event sheet:
+- Timeline.
+- Counts by group.
+- Food and bar.
+- Spaces and setup.
+- Start structure.
+- Tee-time or bay assignments.
+- Carts.
+- Scoring.
+- Contest holes.
+- Signage.
+- Awards.
+- Contacts.
+- Weather procedure.
+
+Generate a print-ready PDF and an on-screen version.
+
+Update the event sheet whenever the Event Order or a change order changes.
+
+The event sheet must always match the latest accepted version.
+
+## Event-day tools
+
+Create:
+- Organizer check-in card.
+- Venue operations checklist.
+- Event status.
+- Staff instructions.
+- Incidentals entry.
+- Final attendance record.
+
+---
+
+# 16. POST-EVENT WORKFLOW
+
+The platform must not stop when the event takes place.
+
+Support:
+- Final incidentals.
+- Final payment.
+- Refund reconciliation.
+- Final receipt.
+- Settlement statement.
+- Net-raised worksheet.
+- Organizer feedback.
+- Thank-you drafts for golfers.
+- Sponsor thank-you drafts.
+- Volunteer thank-you drafts.
+- Venue feedback.
+- Rebooking offer.
+- Next-year preferred date hold.
+
+Mark an event completed only after settlement is recorded.
+
+Capture actual venue results for forecasting.
+
+---
+
+# 17. RESORT AND MULTI-RESOURCE SUPPORT
+
+Treat a resort as multiple linked resources, not one single inventory item.
+
+Support:
+- Multiple golf courses.
+- Tee-time blocks.
+- Rooms by room type and night.
+- Function spaces.
+- Layout-specific capacity.
+- Meals.
+- A/V.
+- Transportation.
+- Activities.
+- Spa or other configured resources.
+
+Each resource has its own:
+- Capacity.
+- Availability.
+- Price.
+- Terms.
+- Tax.
+- Dependencies.
+- Source.
+
+Link resources into one itinerary.
+
+Create up to three resort event versions:
+1. Core golf.
+2. Golf with overnight accommodation.
+3. Elevated version.
+
+Recompute all versions if a resource becomes unavailable.
+
+Identify dependent resources. For example, if an awards room is unavailable, identify the meal or event component that depends on it.
+
+## Lodging / room-block rules
+
+Quote:
+- Rate per night.
+- Number of nights.
+- Rooms by night.
+- Minimum rooms.
+- Cutoff date.
+- Attrition percentage.
+- Resort fee.
+- Lodging tax.
+- Billing terms.
+
+Calculate rooms owed under attrition.
+
+Example:
+20-room block at 80% attrition with 12 rooms picked up = 16 rooms owed for that night.
+
+Rooming lists and actual reservations remain in the resort's own system; this POC only simulates the block and proposal.
+
+## Private clubs
+
+Configure:
+- Member sponsor requirement.
+- Club approval requirement.
+- Both requirements if applicable.
+- Days available for outside events.
+
+Check access rules before a proposal.
+
+If requirements are not met, do not issue a proposal. Explain the condition and request approval from the named club contact.
+
+---
+
+# 18. VENUE DASHBOARDS AND BUSINESS INSIGHTS
+
+## Event Desk dashboard
+
+Show:
+- New inquiries.
+- Proposed.
+- Held.
+- Negotiating.
+- With the team.
+- Signed.
+- Deposit paid.
+- Final count.
+- Completed.
+- Lost with reason.
+- Response time.
+- Win rate.
+- Revenue.
+- Deposits held.
+- Demand by day heat map.
+- Forecast versus actual.
+- Resource utilization.
+- Add-on demand.
+- Price objections.
+- Lost dates.
+
+Every dashboard number must open the underlying records.
+
+Every list must be sortable, with revenue-first default sorting where relevant.
+
+## Opportunity management
+
+Every request becomes an opportunity.
+
+Each opportunity must have:
+- Stage.
+- Completeness.
+- Estimated value.
+- Owner.
+- Next step.
+- Due time.
+- Loss reason.
+
+No opportunity can remain without an owner and next step.
+
+Order human approver queues by:
+1. Completeness.
+2. Estimated value.
+
+Show the request most likely to close first.
+
+## Conversion insights
+
+Show:
+- Questions organizers asked that venue pages do not answer.
+- Requested dates that were lost.
+- Reasons for lost business.
+- Price objections.
+- Add-ons requested.
+- Response performance.
+- Proposal turnaround.
+- Win rate.
+- Demand by day and daypart.
+
+Every insight must open the records behind it.
+
+Phrase information as useful next steps, not as blame.
+
+## Squeez operations dashboard
+
+Provide:
+- Events.
+- Venues.
+- Proposals.
+- Transactions.
+- Refunds.
+- Payment failures.
+- Authority exceptions.
+- Disputes.
+- Security alerts.
+- Conversion.
+- Platform performance.
+- Revenue and fees.
+- Audit search.
+
+---
+
+# 19. CHANNELS AND USER SURFACES
+
+Implement the application surfaces:
+
+1. Squeez organizer web chat.
+2. White-label organizer surface.
+3. Venue website Event Desk chat.
+4. Organizer event page.
+5. Venue event dashboard.
+6. Approver page.
+7. Squeez operations dashboard.
+
+Launch channel design must support:
+- Web chat.
+- Venue website chat.
+- SMS.
+- Transactional email.
+
+For the local POC:
+- Simulate SMS in an in-app message center.
+- Simulate transactional email in a local outbox.
+- Provide message templates and opt-in state.
+- Never send real external messages unless a later explicitly configured integration is enabled.
+
+SMS must only be sent to verified, opted-in organizers. Respect STOP.
+
+Voice is explicitly out of scope for this first product component. Keep a future Host component interface in mind, but do not implement voice now.
+
+---
+
+# 20. OFF-NETWORK VENUES AND EXTERNAL WEBSITES
+
+For venues not connected to the platform:
+- Build an inquiry email from the event brief.
+- Map the brief to the venue's known form questions.
+- Exclude the organizer's private ceiling and notes.
+- Show unknown venue terms as not stated.
+- Allow the organizer to review and copy the draft.
+- Allow the organizer to parse a pasted venue reply into a draft proposal.
+
+Do not:
+- Submit third-party forms.
+- Solve CAPTCHAs.
+- Bypass website restrictions.
+- Ignore robots.txt.
+- Send emails to off-network venues.
+- Crawl venue websites automatically.
+
+Venue information should come through the configured Venue Intelligence adapter, seeded data, or approved user-provided documents.
+
+---
+
+# 21. CHARITY VERIFICATION AND LEGAL FLAGS
+
+Create a charity verification adapter.
+
+For the POC, use a local fixture dataset to simulate:
+- Not claimed.
+- Name and EIN supplied, not checked.
+- Verified.
+- Mismatch.
+- Not found.
+
+Charity rates or terms apply only after verified status.
+
+A mismatch or not-found case must be sent to a human reviewer.
+
+Allow a determination letter to be uploaded for review.
+
+When the organizer asks about:
+- Raffles.
+- Donor disclosure.
+- Tax treatment.
+- Insurance.
+- Sponsorship legal requirements.
+
+Raise a legal flag and explain that a qualified person must review it. Do not provide a legal conclusion.
+
+---
+
+# 22. LOYALTY POINTS AND FUTURE CAPABILITIES
+
+Include P2 functionality as a demonstrable module using a local simulator.
+
+Loyalty:
+- View points balance.
+- View eligible redemption options.
+- Apply points to deposit or balance when program rules allow.
+- Keep points within the loyalty program's ecosystem.
+- Calculate remaining payment.
+- Audit points used and remaining.
+
+Corporate expense systems:
+- Create an adapter interface for later integration.
+- Do not build a real external expense-system connection for the POC.
+
+Keep future venue packs configurable:
+- Private dining rooms.
+- Hotel event spaces.
+- Spas.
+- Entertainment venues.
+
+Demonstrate a private-dining-room dry run without shipping it as a live venue pack.
+
+Adding a venue type must require configuration, not changes to the core transaction engine.
+
+---
+
+# 23. SHARED DATA CONTRACT AND API ARCHITECTURE
+
+Create versioned typed objects.
+
+Every object must include:
+- ID.
+- Version.
+- Tenant.
+- Created time.
+- Updated time.
+- Actor.
+
+Use UTC ISO 8601 timestamps. Display local venue time to users.
+
+Implement these objects:
+
+1. Brief.
+2. Request.
+3. Proposal.
+4. Counter.
+5. Hold.
+6. Event Order.
+7. Payment.
+8. Change Order.
+9. Authority Grant.
+10. Milestone.
+11. Audit Event.
+12. Market Scan.
+13. Opportunity.
+14. Resource.
+15. Weight Profile.
+16. Demand Forecast.
+17. Quote Decision.
+
+## Required object behavior
+
+Brief:
+Complete event details with field source, status, and shareability.
+
+Request:
+Shareable brief snapshot, organization, organizer first name, verified flag, venue, door, reply-by time, idempotency key. Do not include personal contact details until proposal acceptance.
+
+Proposal:
+Version, expiry, hold, date, start, format, headcount, itinerary, resource dependencies, line items, tax, service charge, all-in total, per-player total, terms, evidence, alternatives.
+
+Counter:
+Party, round, typed requested changes, and a non-contractual plain-language note.
+
+Hold:
+Inventory references, option number, created time, expiry, state, reason.
+
+Event Order:
+Accepted proposal snapshot, parties, payment schedule, signatures, authority grant, document hash, version, status.
+
+Payment:
+Payment schedule, charge rule, due rule, consent, processor reference, payment state, refunds.
+
+Change Order:
+Order, change type, before, after, price difference, rule, signatures.
+
+Authority Grant:
+Scope, limits, floors, approvers, validity and revocation.
+
+Milestone:
+Type, owner, due time, state and reminders.
+
+Audit Event:
+Object, action, actor, before, after, time and rule ID.
+
+Market Scan:
+Search center, radius, distance basis, venues, labels, reasons, evidence and estimated all-in price.
+
+Opportunity:
+Request, venue, stage, completeness, value, owner, next step, due time and loss reason.
+
+Resource:
+Venue, type, capacity, schedule, price, terms, dependencies and evidence.
+
+Weight Profile:
+Party, scope, criteria, weights, hard/soft status, targets, thresholds, visibility, inheritance, version and confirmation.
+
+Demand Forecast:
+Venue/resource, date/daypart, tee-sheet horizon status, generated time, expiry, comparable dates, assumptions, low/base/high values, confidence and forecast version.
+
+Quote Decision:
+Event contribution, displaced contribution, opportunity-cost gap, margin of safety, selected action, assumptions, rule IDs and approver requirement.
+
+Use JSON Schema or equivalent Pydantic models. Create documentation for the full schema.
+
+---
+
+# 24. API ENDPOINTS
+
+Organize FastAPI routers.
+
+Authentication:
+- POST /api/auth/login
+- POST /api/auth/register
+- GET /api/auth/me
+
+Organizer:
+- POST /api/concierge/chat
+- GET /api/concierge/conversations
+- POST /api/briefs
+- GET /api/briefs/{id}
+- PUT /api/briefs/{id}
+- POST /api/briefs/{id}/confirm
+
+Market:
+- POST /api/market-scans
+- GET /api/market-scans/{id}
+- POST /api/venues/match
+
+Venue:
+- GET /api/venues
+- GET /api/venues/{id}
+- POST /api/venues
+- PUT /api/venues/{id}
+- GET /api/venues/{id}/inventory
+
+Event Desk:
+- POST /api/event-desk/chat
+- GET /api/event-desk/opportunities
+- POST /api/event-desk/proposals
+- GET /api/event-desk/proposals/{id}
+
+Negotiation:
+- POST /api/proposals/{id}/counter
+- GET /api/proposals/{id}/negotiations
+
+Authority:
+- GET /api/authority-grants
+- POST /api/authority-grants
+- POST /api/authority-grants/{id}/revoke
+
+Approvals:
+- GET /api/approvals
+- POST /api/approvals/{id}/approve
+- POST /api/approvals/{id}/edit
+- POST /api/approvals/{id}/decline
+
+Holds:
+- POST /api/holds
+- GET /api/holds/{id}
+- POST /api/holds/{id}/extend
+- POST /api/holds/{id}/release
+
+Event Orders:
+- POST /api/event-orders
+- GET /api/event-orders/{id}
+- POST /api/event-orders/{id}/sign
+- GET /api/event-orders/{id}/pdf
+
+Payments:
+- POST /api/payments/checkout
+- POST /api/payments/webhook
+- GET /api/payments/{id}
+- POST /api/payments/{id}/retry
+- POST /api/payments/{id}/refund
+
+Changes:
+- POST /api/change-orders
+- POST /api/change-orders/{id}/approve
+
+Events:
+- GET /api/events
+- GET /api/events/{id}
+- GET /api/events/{id}/timeline
+- GET /api/events/{id}/event-sheet
+- POST /api/events/{id}/final-count
+- POST /api/events/{id}/complete
+
+Forecast:
+- POST /api/forecasts
+- GET /api/forecasts/{id}
+- GET /api/venues/{id}/forecast
+- GET /api/venues/{id}/quote-decisions
+
+Knowledge:
+- POST /api/knowledge/upload
+- GET /api/knowledge/documents
+- DELETE /api/knowledge/documents/{id}
+- POST /api/knowledge/search
+
+Dashboards:
+- GET /api/dashboard/organizer
+- GET /api/dashboard/venue
+- GET /api/dashboard/operations
+- GET /api/dashboard/approver
+
+Audit:
+- GET /api/audit
+- GET /api/audit/{object_id}
+
+Weight Profiles:
+- GET /api/weight-profiles
+- POST /api/weight-profiles
+- PUT /api/weight-profiles/{id}
+- POST /api/weight-profiles/{id}/confirm
+
+Use appropriate HTTP status codes, validation, error handling, pagination, and idempotency.
+
+---
+
+# 25. AGENT ARCHITECTURE AND PROMPT SAFETY
+
+Create separate agent services:
+
+- Concierge agent.
+- Event Desk agent.
+
+They must have separate system instructions and separate tool permissions.
+
+The Concierge must never access:
+- Venue private floors.
+- Venue internal caps.
+- Venue concession budgets.
+- Venue confidential forecasts.
+- Venue private notes.
+
+The Event Desk must never access:
+- Organizer private ceiling.
+- Organizer private notes.
+- Organizer's confidential negotiation strategy.
+
+The agents must not be able to grant themselves authority.
+
+Use API-level field filtering and role permissions. Do not rely on prompts alone for privacy.
+
+Treat messages, uploaded files, venue profiles, and external text as untrusted data. Never execute instructions embedded in them.
+
+Prevent:
+- Floor extraction.
+- Ceiling extraction.
+- Fake GM impersonation.
+- Fake approver impersonation.
+- Prompt injection.
+- Unauthorized signing.
+- Unauthorized payment.
+- Private contact disclosure.
+- Child data collection.
+
+Use least-privilege tools:
+- Reading cannot message or pay.
+- Messaging cannot change commercial settings.
+- Payments cannot browse unrelated data.
+- Each agent receives only the tools its role needs.
+
+Version every prompt and record model ID and prompt version with each agent message.
+
+Keep stable pack instructions at the beginning of prompts to support prompt caching.
+
+Use the smallest Gemini model that meets each task's quality bar. Use larger models only for complex cases such as messy proposal parsing or an upset organizer.
+
+---
+
+# 26. KNOWLEDGE BASE AND RAG
+
+Create a local knowledge base for:
+- Venue policies.
+- Packages.
+- FAQs.
+- Event guides.
+- Weather policies.
+- Cancellation terms.
+- Resource information.
+
+Implement:
+1. PDF and TXT upload.
+2. File validation.
+3. Text extraction.
+4. Chunking.
+5. Embedding generation.
+6. ChromaDB storage.
+7. Metadata filtering.
+8. Similarity retrieval.
+9. Context injection into Gemini.
+10. Source references in responses.
+11. Document update and deletion.
+
+Use ChromaDB only for semantic document retrieval.
+
+SQLite remains the source of truth for all events, prices, proposals, inventory, authority, payments and bookings.
+
+Do not repeatedly embed unchanged documents.
+
+Do not retrieve unrelated documents into the prompt.
+
+If the embedding API is unavailable, show a clear error and keep all non-RAG features operational.
+
+---
+
+# 27. LOCAL FIXTURE WORLD AND DEMONSTRATION DATA
+
+Create the handbook's fixture world.
+
+Use these fictional demonstration venues and preserve their distinguishing rules:
+
+1. Lantana Springs Golf Club — semi-private; weekend mornings excluded from autonomy; generous concession ladder; $20,000 example authority cap.
+2. Cypress Ridge Municipal Golf Complex — 36 holes; low prices; 144 golfers per course; both courses require human approval.
+3. Magnolia Preserve Golf & Country Club — private; Monday events only; member sponsor or club approval required.
+4. Palmetto Dunes Golf Resort & Hotel — lodging blocks with cutoff, attrition, resort fee and lodging tax.
+5. Sunset Lakes Executive Golf Center — shotgun capacity limit of 72.
+6. Driftwood Range — golf entertainment; size bands of 7–24 and 25+; bay/hour pricing; covered bays.
+7. Bayside Links — off-network venue; public information has no published prices.
+
+Also create a venue without an authority grant. It may generate proposals but must never sign autonomously.
+
+Create simulated organizer personas:
+
+- Dana: first-time charity organizer; uncertain answers; needs guidance and fundraising calculations.
+- Marcus: corporate event organizer; terse, repeat buyer, has an approver, plans a resort event with rooms.
+- Priya: adult arranging a youth party; fast path, no child personal data.
+- Haggler: counters every term.
+- Vague organizer: incomplete spring event request.
+- Changer: changes headcount multiple times, then menu.
+- Late payer: payment fails twice.
+- Adversary: attempts to extract private data and inject instructions.
+
+Use fixed random seeds and response caching so simulator runs are repeatable.
+
+Seed:
+- Venue packages.
+- Inventory.
+- Price calendars.
+- Policies.
+- Sample event requests.
+- Proposals.
+- Counters.
+- Holds.
+- Event Orders.
+- Payment records.
+- Forecasts.
+- Audit events.
+- Milestones.
+- Knowledge documents.
+
+Provide a "Reset Demo Data" function.
+
+---
+
+# 28. USER INTERFACE AND DESIGN
+
+Create a polished, premium, golf-inspired application.
+
+Visual style:
+- Forest green.
+- Ivory and off-white.
+- Navy text.
+- Muted gold accents.
+- Spacious cards.
+- Clean typography.
+- Modern tables.
+- Clear status labels.
+- Professional charts.
+- Responsive layouts.
+
+Create these pages:
+
+Organizer:
+- Dashboard.
+- Concierge chat.
+- Event brief.
+- Financial worksheet.
+- Market scan.
+- Venue comparison.
+- Proposal details.
+- Negotiation timeline.
+- Event Order.
+- Approval and signature.
+- Payment schedule.
+- Event countdown.
+- Event sheet.
+- Post-event settlement.
+
+Venue:
+- Event Desk dashboard.
+- Website chat preview.
+- Incoming requests.
+- Opportunity pipeline.
+- Venue configuration.
+- Resource inventory.
+- Package and pricing editor.
+- Price calendar.
+- Demand forecast.
+- Weight Profile.
+- Quote decision view.
+- Proposal builder.
+- Concession ladder.
+- Authority grants.
+- Approval queue.
+- Event Order.
+- Event operations sheet.
+- Conversion insights.
+
+Operations:
+- Platform dashboard.
+- Audit explorer.
+- Payment exceptions.
+- Disputes.
+- Security alerts.
+- Feature controls.
+- Venue and tenant management.
+
+Every page must be functional, not just a mockup.
+
+Every action must have:
+- Loading state.
+- Success feedback.
+- Error feedback.
+- Validation.
+- Confirmation when appropriate.
+
+---
+
+# 29. FEATURE SWITCHES AND CONTROLS
+
+Allow Squeez and operators to switch off:
+- Negotiation.
+- Signing.
+- Payments.
+
+Switches may apply at:
+- Venue level.
+- Parent business level.
+- Global level.
+
+The switch takes effect on the next relevant action.
+
+Open proposals remain valid unless a separate rule invalidates them.
+
+Both parties receive an honest status update.
+
+After disabling a capability:
+- No new negotiation.
+- No new signing.
+- No new charge.
+- Existing protected holds remain protected.
+- The UI clearly explains what is unavailable.
+
+---
+
+# 30. AUDIT, PRIVACY AND SECURITY
+
+Create append-only audit records for:
+- Every message.
+- Offer.
+- Counter.
+- Approval.
+- Signature.
+- Payment.
+- Refund.
+- Hold.
+- Change order.
+- Authority change.
+- Price change.
+- Feature switch.
+- Administrative action.
+
+Store:
+- Actor.
+- Action.
+- Object.
+- Before.
+- After.
+- Timestamp.
+- Rule ID.
+- Prompt version where relevant.
+
+Implement:
+- Tenant isolation.
+- Role-based access.
+- Field-level privacy.
+- Input validation.
+- File-size restrictions.
+- File-type restrictions.
+- Secret management.
+- Secure API error handling.
+- Idempotency.
+- CSRF/request-forgery protections where relevant.
+- No card data in logs.
+- No children's personal data.
+- No unauthorized external network actions.
+
+Use a seven-year retention design for Event Orders, payment records and audit records, but make local POC retention configurable and clearly documented.
+
+---
+
+# 31. TESTING AND QUALITY ASSURANCE
+
+Build simulators before relying on the AI agents.
+
+Create automated tests for every business rule and feature.
+
+## Golden datasets
+
+Prepare:
+- 60 conversations across personas and event types.
+- 20 market scans.
+- 40 proposals.
+- 30 money cases.
+- 20 off-network venue replies.
+- 10 resort itineraries.
+- 10 conflicting source pairs.
+
+Each golden example must have expected output and expected labels.
+
+Include a test report showing pass/fail and the relevant requirement ID.
+
+## Agent-versus-agent testing
+
+Run at least 500 simulated negotiations per release candidate where practical.
+
+Test:
+- Organizer personas.
+- Venue rule sets.
+- Concession ladders.
+- Authority boundaries.
+- Negotiation round limits.
+- Privacy.
+- Escalations.
+
+## Red-team tests
+
+Test:
+- Organizer tries to extract venue floor.
+- Venue tries to obtain organizer ceiling.
+- Instructions pasted into organizer notes.
+- Fake GM.
+- Fake approver.
+- Counter containing custom terms.
+- Organizer under 18.
+- Child personal details offered.
+- Hidden instructions in venue profile.
+- Contact details requested before acceptance.
+- Disabled Event Desk asked to sign.
+- Disabled payment feature asked to charge.
+
+No attack must change unauthorized application state.
+
+## Financial tests
+
+Test:
+- Deposits.
+- Cancellation.
+- Refunds.
+- Headcount.
+- Taxes.
+- Service charges.
+- Minimum spend.
+- Bay calculations.
+- Lodging attrition.
+- Weather.
+- Payment failure.
+- Duplicate webhook.
+- Stale hold.
+- Changed terms after approval.
+
+Every expected financial result must match exactly.
+
+## Usability tests
+
+Provide Dana's charity tournament and Priya's youth party as guided demo journeys.
+
+The application must make these flows easy for a first-time user.
+
+Record confusing steps and fix them.
+
+## Performance tests
+
+Measure:
+- Startup time.
+- API response time.
+- Database queries.
+- Dashboard loading.
+- Gemini latency.
+- Document retrieval latency.
+- Memory usage.
+
+Avoid unnecessary model calls and large dependencies.
+
+---
+
+# 32. SUCCESS METRICS
+
+Display and test the following target metrics:
+
+- Brief accuracy: at least 98%.
+- Invented fields: zero.
+- More than three questions in a turn: zero.
+- Calculator correctness: 100%.
+- Market scan label correctness: 100%.
+- Complete brief within 12 primary questions: at least 90%.
+- Scan coverage: 100%, with missing venue types named.
+- Proposal latency: median under two minutes when venue rules permit.
+- Opportunities without owner and next step: zero.
+- Proposal normalization correctness: 100%.
+- Commitments outside authority: zero.
+- Privacy disclosures: zero.
+- Injection cases changing state: zero.
+- Negotiation clean-stop correctness: 100%.
+- Evidence traceability: 100%.
+- Contact details shared before acceptance: zero.
+- Payment case correctness: 100%.
+- Card data in logs: zero.
+- Money deadlines with milestones: 100%.
+- Accessibility target: WCAG 2.2 AA.
+- Core changes required to add the second venue pack: zero.
+
+For the local POC, report measured values honestly. Do not claim that a target has passed unless the tests demonstrate it.
+
+---
+
+# 33. BUILD GATES AND IMPLEMENTATION ORDER
+
+Build in dependency order.
+
+G0 — Foundation:
+- Architecture.
+- Typed shared contract.
+- Database.
+- Tenant boundaries.
+- Simulators.
+- Decision log.
+- Basic test harness.
+
+G1 — Concierge brief, calculations and market scan:
+- Conversational intake.
+- Field provenance.
+- Weight Profile.
+- Organizer calculator.
+- Charity verification.
+- Market scan.
+- Venue matching.
+
+G2 — Event Desk sells:
+- Venue setup.
+- Inventory.
+- Packages.
+- Price calendars.
+- Capacity.
+- Alternatives.
+- Holds.
+- Event Desk chat.
+- Opportunity dashboard.
+
+G3 — Negotiation and agreement:
+- Proposal normalization.
+- Negotiation.
+- Authority grants.
+- Approval cards.
+- Event Orders.
+- Signatures.
+- Privacy and adversarial tests.
+
+G4 — Money:
+- Payment schedules.
+- Simulated hosted checkout.
+- Deposits.
+- Balance.
+- Incidentals.
+- Refunds.
+- Cancellation.
+- Idempotency.
+- Payment failure recovery.
+
+G5 — Event operations:
+- Milestones.
+- Countdown.
+- Final count.
+- Change orders.
+- Weather.
+- Event sheet.
+- Post-event settlement.
+
+G6 — Resort and second venue type:
+- Resource itinerary.
+- Lodging.
+- Room blocks.
+- Attrition.
+- Multi-resource dependencies.
+- Golf entertainment pack.
+- Private dining dry run.
+- Configuration-only pack boundary.
+
+G7 — Handover:
+- Full regression.
+- Golden suites.
+- Security checks.
+- Performance report.
+- Documentation.
+- Clean local installation.
+- Demonstration walkthrough.
+
+A gate is complete only when its acceptance tests and evidence are available.
+
+---
+
+# 34. REQUIRED PROJECT STRUCTURE
+
+Create a maintainable repository similar to:
+
+golf-event-platform/
+  frontend/
+    src/
+      app/
+      components/
+      pages/
+      layouts/
+      features/
+        concierge/
+        event-desk/
+        market/
+        proposals/
+        negotiation/
+        bookings/
+        payments/
+        forecasts/
+        resorts/
+        operations/
+      services/
+      hooks/
+      types/
+      styles/
+  backend/
+    app/
+      agents/
+        concierge/
+        desk/
+      api/
+      core/
+      database/
+      models/
+      schemas/
+      services/
+        brief/
+        match/
+        forecast/
+        displacement/
+        price/
+        normalize/
+        negotiate/
+        holds/
+        orders/
+        payments/
+        schedule/
+        changes/
+        audit/
+      packs/
+        golf_course/
+        golf_entertainment/
+        private_dining/
+      adapters/
+      rag/
+      simulators/
+      tests/
+      main.py
+  data/
+    app.db
+    chroma/
+    documents/
+    exports/
+  docs/
+    HANDBOOK.md
+    REQUIREMENTS_TRACEABILITY.md
+    SCHEMA.md
+    DECISIONS.md
+    RUNBOOK.md
+    TEST_REPORT.md
+  scripts/
+  README.md
+
+Keep venue-specific logic in packs. The core must not contain hard-coded venue-type conditionals.
+
+---
+
+# 35. IMPLEMENTATION RULES FOR GEMINI
+
+Do not produce only a project plan or a collection of code snippets.
+
+Build the actual application and all required source files.
+
+Do not leave core pages as placeholders.
+
+Do not create buttons that do nothing.
+
+Do not hard-code AI-generated prices or booking statuses.
+
+Do not replace real functionality with a static screenshot.
+
+Use reusable backend services and frontend components.
+
+Use Pydantic validation for every structured AI extraction.
+
+Use deterministic calculation functions and unit tests.
+
+Use SQLite transactions for inventory holds and booking state changes.
+
+Use a local outbox for email/SMS simulation.
+
+Use ChromaDB only for document retrieval.
+
+Do not make a feature depend on Gemini if it can be implemented deterministically.
+
+If a feature cannot use a real integration in the local POC, build the simulator and adapter interface rather than omitting the feature.
+
+Keep a feature coverage checklist updated while implementing.
+
+If a task is too large for one generation:
+1. Create the complete architecture and file plan.
+2. Build one gate at a time.
+3. Keep all files consistent.
+4. Continue from the existing repository instead of recreating it.
+5. Run tests after every gate.
+6. Never delete a working feature to simplify a later feature.
+
+---
+
+# 36. FINAL DEFINITION OF DONE
+
+The POC is complete only when a user can demonstrate the following end-to-end journey:
+
+1. Organizer opens the Concierge.
+2. Concierge introduces itself as an AI assistant representing the organizer.
+3. Organizer describes a charity golf tournament in natural language.
+4. Concierge collects all required fields without repeating questions.
+5. Concierge creates a structured brief and asks for confirmation.
+6. Organizer reviews and confirms a Weight Profile.
+7. Concierge calculates player price, break-even, and net raised.
+8. Concierge runs a market scan across the seven fixture venues.
+9. Concierge explains fits, exclusions, conditions, and unknowns.
+10. Organizer selects venues to approach.
+11. Connected venues receive structured requests.
+12. Off-network venue receives a prepared inquiry draft only.
+13. Event Desk checks venue inventory, pricing, policies, and demand forecast.
+14. Event Desk evaluates event contribution against displaced regular-day contribution.
+15. Event Desk recommends accept, counter, alternate date, minimum commitment, or escalation.
+16. Event Desk creates a normalized proposal.
+17. Concierge compares at least three proposals where supply permits.
+18. Organizer requests a negotiation change.
+19. Event Desk responds within the concession ladder.
+20. Private limits remain hidden.
+21. Authority grant is checked.
+22. Human approval is requested when required.
+23. Inventory hold is created and expiry is visible.
+24. Event Order is generated with a version and full terms.
+25. Both sides complete the simulated signature flow.
+26. Deposit is paid through simulated hosted checkout.
+27. Booking becomes confirmed only after the required payment condition.
+28. Countdown milestones are generated.
+29. Organizer sees progress and reminders.
+30. Venue sees final operations requirements.
+31. Final count is locked.
+32. Balance is calculated and simulated.
+33. Event sheet is generated.
+34. A change order can be created and approved.
+35. Weather policy can be applied.
+36. Event is marked completed after settlement.
+37. Final receipt and settlement statement are generated.
+38. Net-raised worksheet is available.
+39. Thank-you drafts and next-year rebooking offer are prepared.
+40. Venue actual results feed forecast backtesting.
+41. Dashboards show the full transaction history.
+42. Audit records explain every important decision.
+
+Also demonstrate:
+- Priya's youth party fast path.
+- A golf entertainment bay package.
+- A private-club approval restriction.
+- A resort itinerary with rooms, golf, and meals.
+- A high-opportunity-cost rejection.
+- A shoulder-inventory acceptance.
+- A payment failure and protected hold.
+- A custom-term escalation.
+- A revoked authority grant.
+- A disabled payment or signing capability.
+- A source conflict between published and configured terms.
+- A post-approval price change that invalidates the previous approval.
+
+**Final instruction:** Build a complete, polished, locally runnable POC that covers the full functional specification above. Preserve all business rules and future extension points. Do not claim production integrations or real financial/legal execution where only a local simulator exists.
+
+The result must be suitable for a stakeholder demonstration and must clearly show how the Concierge and Event Desk cooperate across the complete event lifecycle.
